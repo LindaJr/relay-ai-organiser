@@ -1,0 +1,4 @@
+ok quick voice note after popping into Joburg Roasters cafe, super noisy sorry...
+main thing is their whatsapp ordering bot keeps misunderstanding decaf oat flat whites. also we need to check the webhook logs because tuesday orders disappeared?
+oh and ask sipho if he can... actually wait no, sipho is on leave till next month, maybe we just send the weekly report over email instead of slack like we talked about last week.
+we really need to fix the prompt for modifier orders before the weekend rush, and somebody has to follow up about the missing menu spreadsheet. oh and they said the logo update is fine now, no changes needed.

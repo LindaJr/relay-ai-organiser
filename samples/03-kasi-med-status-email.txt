@@ -1,0 +1,14 @@
+Subject: Re: Appointment reminder automation - quick update
+
+Hi team,
+
+Thanks for fixing the SMS sender ID last week — patients are seeing "KasiMed" properly now, so that's closed.
+
+A few things still open on our side:
+1. Our booking vendor (MedSync) still hasn't enabled read-only API access. Dr Mokoena will escalate to their account manager tomorrow (high priority — everything depends on this).
+2. The patient consent message in isiZulu and Sesotho needs to be reviewed by our practice manager before go-live, ideally early next month.
+3. Please prepare a short one-page handover guide for the front desk receptionists. No strict deadline yet, just before training starts.
+4. Let's reschedule the weekly check-in to Thursday 10:00 — Linda, could you send the updated calendar invite?
+
+Best,
+Nomsa

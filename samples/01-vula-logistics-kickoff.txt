@@ -1,0 +1,7 @@
+Call notes - Vula Logistics AI Invoice Bot kickoff (attendees: Linda, Thabo, Priya)
+Client wants to stop staff manually re-typing supplier PDFs into Xero.
+- Linda to share the API integration diagram and rough timeline by this Friday.
+- Thabo said he will send 20 anonymised sample supplier invoices from last quarter by next Tuesday.
+- Priya will set up a sandbox Xero account and invite Linda - ASAP please, otherwise we're blocked on testing.
+- Also someone should probably look at POPIA data retention wording sometime after the pilot launches.
+- Side note: kickoff NDA was already signed and filed yesterday so we're good there.
