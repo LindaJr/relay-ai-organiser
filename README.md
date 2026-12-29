@@ -4,6 +4,8 @@ Relay turns messy client meeting notes, voice-note transcripts, and multi-topic 
 
 Built as a mini-project for **The Innoverse Junior Developer** application.
 
+**Live demo:** https://earnest-treacle-10e6d4.netlify.app/
+
 ## What it does
 
 1. **Extracts structured meaning from messy notes (`POST /api/extract`)**
@@ -79,14 +81,12 @@ Open `http://localhost:3000`.
 
 ## One place the AI got it wrong (and what I did about it)
 
-> **Before submitting:** Run all 3 sample notes in [`samples/`](./samples) through your live Gemini API key and replace/confirm this section with the exact error you observed during your test run.
-
-Example failure mode already engineered against in this codebase:
-- **What can go wrong:** On messy notes containing vague phrases like `"team"` or `"someone"` as the owner, or `"early next month"` as a deadline, LLMs often fill the `owner` field with `"Team"` or invent an arbitrary date (like the 1st of next month) so the field looks complete.
-- **What was done about it:**
-  1. Added explicit negative rules in the extraction prompt (`NEVER invent an owner`, `NEVER invent a due date`).
-  2. Added server-side post-processing in `src/app/api/extract/route.ts` (`normalizeOwner` strips placeholders like `"team"`, `"someone"`, `"tbd"`, `"unknown"`, and `isValidISODate` rejects non-calendar strings).
-  3. Kept the `sourceQuote` visible in the review modal so the user can verify every extracted task against the raw note before saving.
+1. **Hardcoded Gemini model alias returned `HTTP 404` in production:**
+   - **What happened:** The initial AI-generated API route hardcoded a single model string (`gemini-2.5-flash`) and returned a generic `"Gemini API returned HTTP 404"` message without surfacing Google's upstream reason. On deployment, that single model ID returned `404` for the API key/endpoint.
+   - **What I did:** Replaced the single endpoint call in `src/app/api/extract/route.ts` with an ordered model fallback list (`gemini-2.5-flash` → `gemini-2.0-flash` → `gemini-2.5-flash-lite` → `gemini-3-flash-preview`) on `404`, and updated error handling to extract and display Google's specific error message when all candidates fail.
+2. **Guessing owners & dates on messy notes:**
+   - **What can go wrong:** On notes with vague phrases like `"someone"` or `"team"` as the owner, or `"early next month"` as a deadline, LLMs tend to fill `owner` with `"Team"` or invent an arbitrary date so the JSON looks complete.
+   - **What I did:** Added explicit negative rules in the prompt (`NEVER invent an owner`, `NEVER invent a due date`), server-side normalization (`normalizeOwner` strips placeholders like `"team"`, `"someone"`, `"tbd"`, `"unknown"`, and `isValidISODate` rejects non-calendar strings), and a `sourceQuote` + review modal so the user checks every item before saving.
 
 ## What doesn't work yet / What I would improve with more time
 
