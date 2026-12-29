@@ -185,10 +185,18 @@ export async function POST(req: NextRequest) {
     ? parsedReq.data.referenceDate!
     : getTodayISO();
 
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const configuredModel = process.env.GEMINI_MODEL?.trim();
+  const candidateModels = Array.from(
+    new Set(
+      [
+        configuredModel,
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-3-flash-preview",
+      ].filter((m): m is string => Boolean(m))
+    )
+  );
 
   const prompt = buildPrompt({
     rawText: parsedReq.data.rawText,
@@ -197,37 +205,70 @@ export async function POST(req: NextRequest) {
     existingClients: parsedReq.data.existingClients ?? [],
   });
 
-  try {
-    const geminiRes = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: "application/json",
-          responseSchema: responseJsonSchema,
-        },
-      }),
-    });
+  const requestBody = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.1,
+      responseMimeType: "application/json",
+      responseSchema: responseJsonSchema,
+    },
+  });
 
-    if (!geminiRes.ok) {
-      const errorText = await geminiRes.text();
-      if (geminiRes.status === 429) {
+  try {
+    let geminiRes: Response | null = null;
+    let model = candidateModels[0];
+    let lastErrorText = "";
+
+    for (const candidate of candidateModels) {
+      model = candidate;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        candidate
+      )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: requestBody,
+      });
+
+      if (res.ok) {
+        geminiRes = res;
+        break;
+      }
+
+      lastErrorText = await res.text();
+      if (res.status === 404) {
+        // Model name not found/retired on this endpoint; try next fallback model.
+        continue;
+      }
+      geminiRes = res;
+      break;
+    }
+
+    if (!geminiRes || !geminiRes.ok) {
+      const status = geminiRes?.status ?? 404;
+      if (status === 429) {
         return NextResponse.json(
           { error: "Gemini API rate limit reached. Wait a moment and try again." },
           { status: 429 }
         );
       }
-      if (geminiRes.status === 401 || geminiRes.status === 403) {
+      if (status === 401 || status === 403) {
         return NextResponse.json(
-          { error: "Gemini API rejected your key. Check GEMINI_API_KEY in .env.local." },
+          { error: "Gemini API rejected your key. Check GEMINI_API_KEY in your environment variables." },
           { status: 401 }
         );
       }
-      console.error("Gemini API error:", geminiRes.status, errorText);
+      let apiDetail = "";
+      try {
+        const errJson = JSON.parse(lastErrorText) as { error?: { message?: string } };
+        if (errJson.error?.message) apiDetail = ` (${errJson.error.message})`;
+      } catch {
+        // ignore non-JSON error body
+      }
+      console.error("Gemini API error:", status, lastErrorText);
       return NextResponse.json(
-        { error: `Gemini API returned HTTP ${geminiRes.status}. Check server logs for details.` },
+        { error: `Gemini API returned HTTP ${status}${apiDetail}` },
         { status: 502 }
       );
     }
